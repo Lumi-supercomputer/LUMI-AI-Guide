@@ -17,7 +17,7 @@ export MIOPEN_USER_DB_PATH="/tmp/miopen-config-${USER}"
 srun mkdir -p "$MIOPEN_CUSTOM_CACHE_DIR" "$MIOPEN_USER_DB_PATH"
 
 # Set your TORCH_HOME cache to scratch to avoid saving to home directory
-# https://docs.pytorch.org/docs/2.11/hub.html#where-are-my-downloaded-models-saved
+# https://docs.pytorch.org/docs/2.13/hub.html#where-are-my-downloaded-models-saved
 export TORCH_HOME="/scratch/${SLURM_JOB_ACCOUNT}/${USER}/torch_home"
 mkdir -p "$TORCH_HOME"
 
