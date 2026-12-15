@@ -2,7 +2,7 @@
 #SBATCH --job-name=comp-tiny-par
 #SBATCH --output=./run-scripts/simple-benchmarks/comp-tiny-par-%j.out
 #SBATCH --account=project_xxxxxxxxx
-#SBATCH --partition=standard-g
+#SBATCH --partition=standard-g   # whole node for clean timings, billed for 8 GCDs; small-g is cheaper for tests
 #SBATCH --nodes=1
 #SBATCH --gpus-per-node=1
 #SBATCH --cpus-per-task=7
