@@ -55,7 +55,7 @@ To launch it, log in to the web interface at [https://www.lumi.csc.fi/](https://
    - a directory like `/scratch/<project>/mlruns/`, or
    - an SQLite database like `sqlite:////scratch/<project>/mlruns.db`
 
-In the "MLflow version or module" dropdown, select `lumi-multitorch` and then, in the second dropdown, the same container version that you used to write the logs. MLflow stores its tracking data using a versioned schema, so opening logs with a different MLflow version may fail or require a database schema migration. For the example in this chapter, this is the `u24r72f21m50t211-20261028_090706` container.
+In the "MLflow version or module" dropdown, select `lumi-multitorch` and then, in the second dropdown, the same container version that you used to write the logs. MLflow stores its tracking data using a versioned schema, so opening logs with a different MLflow version may fail or require a database schema migration. For the example in this chapter, this is the `u24r72f21m50t213-20261203_155213` container.
 
 The default resource settings should be fine for most cases.
 
