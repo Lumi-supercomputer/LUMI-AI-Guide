@@ -27,5 +27,4 @@ mkdir -p "$TORCH_HOME"
 # choose container
 SIF=/appl/local/laifs/containers/lumi-multitorch-u24r72f21m50t213-20261203_155213/lumi-multitorch-full-u24r72f21m50t213-20261203_155213.sif
 
-# need to create sqsh file with mlflow included
 srun singularity run $SIF bash -c 'python -m torch.distributed.run --numa-binding=exclusive --standalone --nnodes=1 --nproc_per_node=8 wandb_ddp_visiontransformer.py'
