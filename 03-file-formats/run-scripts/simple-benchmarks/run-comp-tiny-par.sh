@@ -2,7 +2,7 @@
 #SBATCH --job-name=comp-tiny-par
 #SBATCH --output=./run-scripts/simple-benchmarks/comp-tiny-par-%j.out
 #SBATCH --account=project_xxxxxxxxx
-#SBATCH --partition=standard-g
+#SBATCH --partition=standard-g   # whole node for clean timings, billed for 8 GCDs; small-g is cheaper for tests
 #SBATCH --nodes=1
 #SBATCH --gpus-per-node=1
 #SBATCH --cpus-per-task=7
@@ -14,7 +14,7 @@ module purge
 module load Local-LAIF lumi-aif-singularity-bindings
 
 # choose container
-SIF=/appl/local/laifs/containers/lumi-multitorch-u24r72f21m50t211-20261028_090706/lumi-multitorch-full-u24r72f21m50t211-20261028_090706.sif
+SIF=/appl/local/laifs/containers/lumi-multitorch-u24r72f21m50t213-20261203_155213/lumi-multitorch-full-u24r72f21m50t213-20261203_155213.sif
 
 
 if [[ $1 == 'squashfs' ]]; then

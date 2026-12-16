@@ -19,13 +19,13 @@ export MIOPEN_USER_DB_PATH="/tmp/miopen-config-${USER}"
 srun mkdir -p "$MIOPEN_CUSTOM_CACHE_DIR" "$MIOPEN_USER_DB_PATH"
 
 # Set your TORCH_HOME cache to scratch to avoid saving to home directory
-# https://docs.pytorch.org/docs/2.11/hub.html#where-are-my-downloaded-models-saved
+# https://docs.pytorch.org/docs/2.13/hub.html#where-are-my-downloaded-models-saved
 export TORCH_HOME="/scratch/${SLURM_JOB_ACCOUNT}/${USER}/torch_home"
 mkdir -p "$TORCH_HOME"
 
 
 # choose container
-SIF=/appl/local/laifs/containers/lumi-multitorch-u24r72f21m50t211-20261028_090706/lumi-multitorch-full-u24r72f21m50t211-20261028_090706.sif
+SIF=/appl/local/laifs/containers/lumi-multitorch-u24r72f21m50t213-20261203_155213/lumi-multitorch-full-u24r72f21m50t213-20261203_155213.sif
 
 export MASTER_ADDR=$(scontrol show hostnames $SLURM_JOB_NODELIST | head -n 1)
 export MASTER_PORT="1${SLURM_JOB_ID:0-4}" # set port based on SLURM_JOB_ID to avoid conflicts

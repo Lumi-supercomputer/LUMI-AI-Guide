@@ -69,7 +69,7 @@ if __name__ == "__main__":
         print("Wandb init")
         wandb.init(
             # set the wandb project where this run will be logged
-            project="LUMI-visualtransformer",
+            project="LUMI-visiontransformer",
             name="Example run",
 
             # track hyperparameters and run metadata

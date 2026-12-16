@@ -10,15 +10,16 @@
 
 The [W&B QuickStart](https://docs.wandb.ai/quickstart/) consists of 2 simple steps: registering an account and authenticating with the API key on LUMI.
 
-Registering and getting the API key can be done [here](https://wandb.ai/authorize). After having received the API key, the following commands will authenticate your account on LUMI.
+Registering and getting the API key can be done [here](https://wandb.ai/authorize). wandb is already installed in the container, so no `pip install` is needed. Log in once with the container's `wandb` command and paste the API key when prompted:
 
 ```bash
-export WANDB_API_KEY=<your_api_key>
-pip install wandb
-wandb login
+module purge
+module load Local-LAIF lumi-aif-singularity-bindings
+export SIF=/appl/local/laifs/containers/lumi-multitorch-u24r72f21m50t213-20261203_155213/lumi-multitorch-full-u24r72f21m50t213-20261203_155213.sif
+singularity exec $SIF wandb login
 ```
 
-Your login details will be saved in `~/.netrc`, which can be deleted to effectively log out.
+Your login details will be saved in `~/.netrc`, which can be deleted to effectively log out. Alternatively, run `export WANDB_API_KEY=<your_api_key>` before `sbatch`; the job and the container inherit it, and nothing is written to `~/.netrc`.
 
 ## Collecting Logs & Tracking Parameters
 
@@ -55,25 +56,19 @@ To log our training accuracy and loss, we can add the logging function to the en
             wandb.log({"acc": 100 * correct / total, "loss": running_loss/len(train_loader)})
 ```
 
-In addition to this, wandb automatically logs system metrics every 10 seconds. W&B extracts metrics from the output of the rocm-smi tool supplied by AMD (`rocm-smi -a --json`), such as GPU utilization, power usage, and allocated memory. It also tracks network traffic, CPU and disk utilization.
+In addition to this, wandb automatically logs system metrics every 15 seconds. GPU metrics such as utilization, allocated memory, temperature and power are read from AMD's ROCm SMI library. Power is reported per MI250X module, so it only appears for every second GCD (`gpu.0`, `gpu.2`, ...). wandb also tracks network traffic, CPU, memory and disk utilization.
 
-If everything is correct, wandb will produce some information about the tracking and where to find the visualization.
+If everything is correct, wandb prints some information about the run when it starts, for example:
 ```bash
-wandb: Currently logged in as: <user> (<organization>) to https://api.wandb.ai. Use `wandb login --relogin` to force relogin
-wandb: Using wandb-core as the SDK backend.  Please refer to https://wandb.me/wandb-core for more information.
-wandb: - Waiting for wandb.init()...^Mwandb: \ Waiting for wandb.init()...^Mwandb: Tracking run with wandb version 0.19.5
-wandb: Run data is saved locally in /pfs/lustrep1/scratch/project_xxxxxxxxx/dir/wandb/wandb/run-20250217_125546-0ztzgx0x
-wandb: Run `wandb offline` to turn off syncing.
-wandb: Syncing run Example run
-wandb: ⭐️ View project at https://wandb.ai/<organization>/LUMI-visiontransformer
-wandb: 🚀 View run at https://wandb.ai/<organization>/LUMI-visiontransformer/runs/0ztzgx0x
-
+wandb: Tracking run with wandb version 0.31.3
+wandb: Run data is saved locally in /pfs/lustrep4/scratch/project_xxxxxxxxx/dir/wandb/run-<date>_<time>-<run-id>
 ```
+When the run is synced, the output also contains links to the project and to the run in the web interface.
 
 
 ## Wandb Web Interface
 
-Navigate to https://wandb.ai/home to inspect the logs. `LUMI-visionltransformer` (the project name we provided in the initialization) should be visible under `Your recent projects`. After selecting the project, you should be able to see the run that was just executed, which we named `Example run`. 
+Open the project link from the job output to inspect the logs. `LUMI-visiontransformer` (the project name we provided in the initialization) should also be visible under `Your recent projects`. After selecting the project, you should be able to see the run that was just executed, which we named `Example run`. 
 
 Under `Overview` you will be able to find general statistics of the run, such as the parameters we specified in the configuration, GPU count, Python version, run duration and so on.
 
