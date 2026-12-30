@@ -28,21 +28,24 @@ In this chapter, we use three distinct Python scripts to demonstrate different w
 - [`batched_inference_from_Python.py`](batched_inference_from_Python.py): Starts vLLM directly in Python to load the model for fast dataset processing or benchmarking.
 
 ## Hardware requirements
-To run an LLM, the model must fit entirely in VRAM. The memory required for model weights depends on the number of parameters and the precision at which they are stored.
+For fast inference, the model weights should fit entirely in VRAM. The memory required for model weights depends on the number of parameters and the precision at which they are stored.
 
 As a rule of thumb, at half precision (BF16/FP16), you need 2GB of VRAM per 1B parameters, plus 20% overhead for the KV cache and ROCm overhead. For [`Qwen3.8-27B`](https://huggingface.co/Qwen/Qwen3.8-27B):
 - **Weights:** 27B parameters × 2 bytes = **54GB**.
 - **KV cache & overhead:** Adding the 20% buffer brings the total to **≈65GB**. Keep in mind that longer context size requires significantly more VRAM for the KV cache.
 
-Since a single LUMI GCD has 64GB, one is not enough, so we use 2 GCDs (128GB total). For a detailed breakdown of different models and [quantisation](https://bentoml.com/llm/model-preparation/llm-quantization) levels, you can use [this VRAM calculator](https://apxml.com/tools/vram-calculator).
+Since a single LUMI GCD has 64GB, one is not enough, so we use 2 GCDs (128GB total), which also gives us plenty of free memory for KV cache needed for large contexts. For a detailed breakdown of different models and [quantisation](https://huggingface.co/docs/transformers/main/en/quantization/overview) levels, you can use [this VRAM calculator](https://apxml.com/tools/vram-calculator).
 
 > **💡 Note:** Beyond the weights, KV cache and ROCm overhead, some VRAM is also reserved for the HIP context and the RCCL communicator buffers used for tensor parallelism across GCDs. This memory is not counted by PyTorch's allocator, so leave some headroom in your budget.
+
+### When the model does not fit
+By default, vLLM reserves memory for the model's full advertised context length, which for modern models can be hundreds of thousands of tokens. If that does not fit, vLLM refuses to start and tells you that the KV cache needed for the maximum sequence length is larger than the available KV cache memory. Rather than immediately reaching for more GCDs, try three flags first: `--max-model-len` caps the context length and is by far the most effective knob, since KV cache memory scales linearly with it (if your prompts and answers stay below ~16k tokens, there is no reason to reserve room for 256k); `--gpu-memory-utilization` (default `0.9`) sets the fraction of each GCD vLLM may claim, and raising it to `0.95` frees a few extra GB, at the cost of less headroom for the untracked allocations mentioned above; and `--max-num-seqs` limits how many sequences are decoded concurrently, trading throughput for memory when you are processing a large batch. All three apply to Workflow A and the throughput test as command-line flags, and to Workflow B as the `max_model_len`, `gpu_memory_utilization` and `max_num_seqs` arguments of the `LLM` class in [`batched_inference_from_Python.py`](batched_inference_from_Python.py). If the model still does not fit after capping the context, increase `--gpus-per-node` and let `--tensor-parallel-size` follow, or pick a quantised checkpoint.
 
 ## Workflow A: Server-client mode
 Use this if you want to keep the model loaded and interact with it multiple times.
 
 ### Step 1: Start the vLLM server
-The [`start-vllm-server.sh`](start-vllm-server.sh) script asks Slurm for resources (2 GCDs for 2h, 14 CPU cores and 120GB of RAM), handles the environment setup and launches the model. Update your project ID and submit:
+The [`start-vllm-server.sh`](start-vllm-server.sh) script asks Slurm for resources (2 GCDs for 2h, 14 CPU cores and 120GB of RAM), handles the environment setup and launches the model. **Update your project ID** and submit:
 
 ``` bash
 sbatch start-vllm-server.sh
@@ -114,7 +117,7 @@ Interacting with a running vLLM server requires you to be on the same compute no
     - **💬 Option 1: Interactive chat.** Best for having a back-and-forth conversation and quickly checking the model's "vibe" and output format.
         
         ```bash
-        singularity run $SIF python chat_with_LLM.py "Qwen/Qwen3.8-27B"
+        singularity run $SIF python chat_with_LLM.py
         ```
         > **💡 NOTE: Why the `httpx` transport in [`chat_with_LLM.py`](chat_with_LLM.py)?**
         > Standard LLM clients expect an `http://localhost:8000` address. Because we use a Unix socket for security and speed on LUMI, we use the `httpx.HTTPTransport(uds=socket_path)` to redirect the library's traffic into that `.sock` file.
