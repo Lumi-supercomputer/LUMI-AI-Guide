@@ -10,6 +10,11 @@ Then continue from [Step 2](../README.md#step-2-interact-with-the-server).
 
 Most of the scripts also turn on tool calling (`--enable-auto-tool-choice` and `--tool-call-parser`), which lets the model call functions through the OpenAI-compatible API.
 
+## Limitations of LLMs inference on LUMI
+- The version of vLLM that's bundled in the LAIFs containers usually lags behind the actual latest version, and it usually doesn't offer support for the most recent models. For example, as of Dec 31 2026, the vLLM version in the `multitorch-latest` container is 0.30.0, and the actual latest vLLM is 0.36.0
+- Many of the latest LLMs natively come out in lower FP4-FP8 precision, and there's no hardware support for this on LUMI's MI250X's. Running such models on MI250X's will cause "upscaling" the precision on the fly to 16-bits which they do support, but it is more slow. You can also find "dequantised" versions of such LLMs, but the memory footprint would be ~2-4 times larger than the native lower precision version, and it would not offer any intelligence improvements that usually come with running LLMs in higher precision.
+- Many of the latest LLMs (such as GLM-5.4, Kimi-K3.1-Pro, Deepseek-V4.1-Flash-1214, Mistral 5 Flash) have advanced architectures with sparse attention, and LUMI's MI250X lack kernels written for them. 
+
 ## Speed comparison
 
 Output speed of some commonly used models, each on 2 GCDs:
