@@ -33,11 +33,6 @@ MODEL_NAME="Qwen/Qwen3-Coder-Next"
 SOCKET_FILE=$TMPDIR/vllm-$SLURM_JOB_ID.sock
 
 # Start vLLM
-# Model-specific flags:
-#   --attention-backend TRITON_ATTN
-#       the default ROCm attention kernel doesn't work with this model, and the Triton one is faster.
-#   --enable-auto-tool-choice --tool-call-parser qwen3_xml
-#       lets the model call tools (function calling) through the OpenAI-compatible API.
 srun singularity run \
     $SIF \
     vllm serve $MODEL_NAME \

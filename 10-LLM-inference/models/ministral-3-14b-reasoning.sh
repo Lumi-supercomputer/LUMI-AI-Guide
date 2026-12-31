@@ -34,18 +34,7 @@ MODEL_NAME="mistralai/Ministral-3-14B-Reasoning-2512"
 SOCKET_FILE=$TMPDIR/vllm-$SLURM_JOB_ID.sock
 
 # Start vLLM
-# Model-specific flags:
-#   --attention-backend TRITON_ATTN
-#       the default ROCm attention kernel doesn't work with this model, and the Triton one is faster.
-#   --max-model-len 176000
-#       caps the context length so the KV cache fits on a single GCD.
-#   --tokenizer-mode mistral --config-format mistral
-#       loads the model in Mistral's native format.
-#   --reasoning-parser mistral
-#       returns the model's thinking separately from the final answer (the `reasoning` field of the
-#       response).
-#   --enable-auto-tool-choice --tool-call-parser mistral
-#       lets the model call tools (function calling) through the OpenAI-compatible API.
+# The context length is capped so that the KV cache fits on a single GCD.
 srun singularity run \
     $SIF \
     vllm serve $MODEL_NAME \

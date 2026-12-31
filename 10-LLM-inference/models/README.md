@@ -8,6 +8,8 @@ sbatch models/<script>.sh
 
 Then continue from [Step 2](../README.md#step-2-interact-with-the-server).
 
+Most of the scripts also turn on tool calling (`--enable-auto-tool-choice` and `--tool-call-parser`), which lets the model call functions through the OpenAI-compatible API.
+
 ## Speed comparison
 
 Output speed of some commonly used models, each on 2 GCDs:

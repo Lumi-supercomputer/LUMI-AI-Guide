@@ -37,11 +37,6 @@ CHAT_TEMPLATE=tool_chat_template_apertus.jinja
 curl -sSfL -o $CHAT_TEMPLATE https://raw.githubusercontent.com/vllm-project/vllm/v0.30.0/examples/$CHAT_TEMPLATE
 
 # Start vLLM
-# Model-specific flags:
-#   --enable-auto-tool-choice --tool-call-parser apertus
-#       lets the model call tools (function calling) through the OpenAI-compatible API.
-#   --chat-template $CHAT_TEMPLATE
-#       uses the tool-calling chat template downloaded above.
 srun singularity run \
     $SIF \
     vllm serve $MODEL_NAME \

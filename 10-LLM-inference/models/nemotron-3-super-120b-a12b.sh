@@ -39,17 +39,7 @@ export VLLM_ENGINE_READY_TIMEOUT_S=1200
 export VLLM_LOGGING_LEVEL=ERROR
 
 # Start vLLM
-# Model-specific flags:
-#   --data-parallel-size 2
-#       runs two engines on 4 GCDs each, with the model's experts split across all 8 GCDs.
-#       The model doesn't fit on 4 GCDs.
-#   --trust-remote-code
-#       the model needs code from its Hugging Face repository.
-#   --reasoning-parser deepseek_r1
-#       returns the model's thinking separately from the final answer (the `reasoning` field of the
-#       response).
-#   --enable-auto-tool-choice --tool-call-parser qwen3_coder
-#       lets the model call tools (function calling) through the OpenAI-compatible API.
+# This runs two engines on 4 GCDs each, with the model's experts split across all 8 GCDs.
 srun singularity run \
     $SIF \
     vllm serve $MODEL_NAME \

@@ -37,18 +37,7 @@ CHAT_TEMPLATE=tool_chat_template_gemma4.jinja
 curl -sSfL -o $CHAT_TEMPLATE https://raw.githubusercontent.com/vllm-project/vllm/v0.30.0/examples/$CHAT_TEMPLATE
 
 # Start vLLM
-# Model-specific flags:
-#   --reasoning-parser gemma4
-#       returns the model's thinking separately from the final answer (the `reasoning` field of the
-#       response).
-#   --enable-auto-tool-choice --tool-call-parser gemma4
-#       lets the model call tools (function calling) through the OpenAI-compatible API.
-#   --chat-template $CHAT_TEMPLATE
-#       uses the tool-calling chat template downloaded above.
-#   --default-chat-template-kwargs '{"enable_thinking": true}'
-#       turns thinking on by default (Gemma 4 answers without thinking otherwise).
-#   --limit-mm-per-prompt '{"video": 0}'
-#       turns off video input, which makes vLLM crash at startup in this container.
+# Video input is turned off, because it makes vLLM crash at startup in this container.
 srun singularity run \
     $SIF \
     vllm serve $MODEL_NAME \

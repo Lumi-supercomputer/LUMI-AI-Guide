@@ -33,9 +33,6 @@ MODEL_NAME="Unbabel/Tower-Plus-9B"
 SOCKET_FILE=$TMPDIR/vllm-$SLURM_JOB_ID.sock
 
 # Start vLLM
-# Model-specific flags:
-#   --attention-backend TRITON_ATTN
-#       the default ROCm attention kernel doesn't work with this model, and the Triton one is faster.
 srun singularity run \
     $SIF \
     vllm serve $MODEL_NAME \

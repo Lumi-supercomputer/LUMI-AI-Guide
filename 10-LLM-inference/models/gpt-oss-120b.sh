@@ -33,9 +33,6 @@ MODEL_NAME="openai/gpt-oss-120b"
 SOCKET_FILE=$TMPDIR/vllm-$SLURM_JOB_ID.sock
 
 # Start vLLM
-# Model-specific flags:
-#   --enable-auto-tool-choice --tool-call-parser openai
-#       lets the model call tools (function calling) through the OpenAI-compatible API.
 srun singularity run \
     $SIF \
     vllm serve $MODEL_NAME \
