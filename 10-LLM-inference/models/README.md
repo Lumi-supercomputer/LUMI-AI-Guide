@@ -20,7 +20,7 @@ Output speed of some commonly used models, each on 2 GCDs:
 | qwen3.8-27B | 31 | 856 |
 | gemma-4-31b-it | 30 | 798 |
 
-> **💡 NOTE:** Use these numbers only to roughly compare the models with each other. The actual speed you get depends on the length of your prompts and responses, how many requests you send at a time, and whether the server has warmed up.
+> **💡 NOTE:** Use these numbers only to roughly compare the speed of models with each other. The actual speed you get depends on the length of your prompts and responses, how many requests you send at a time, and whether the server has warmed up.
 
 ## Model-specific notes
 
