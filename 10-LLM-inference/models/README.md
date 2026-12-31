@@ -1,5 +1,13 @@
 # Launch scripts for other models
 
+You can use these models the same way as Qwen3.8-27B in [Workflow A](../README.md#workflow-a-server-client-mode). Update the project ID in the script and submit it from the `10-LLM-inference/` directory:
+
+```bash
+sbatch models/<script>.sh
+```
+
+Then continue from [Step 2](../README.md#step-2-interact-with-the-server).
+
 ## Speed comparison
 
 Output speed of some commonly used models, each on 2 GCDs:
@@ -16,4 +24,4 @@ Output speed of some commonly used models, each on 2 GCDs:
 
 ## Model-specific notes
 
-- **Ministral 3 14B Reasoning:** remove the `extra_body={"chat_template_kwargs": ...}` line from [`chat_with_LLM.py`](../chat_with_LLM.py) before chatting with this model. Otherwise the request fails with `chat_template is not supported for Mistral tokenizers`.
+- **Ministral 3 14B Reasoning:** remove the `extra_body={"chat_template_kwargs": ...}` line from [`chat_with_LLM.py`](../chat_with_LLM.py) and [`batched_inference_from_server.py`](../batched_inference_from_server.py) before using them with this model. Otherwise the requests fail with `chat_template is not supported for Mistral tokenizers`.

@@ -1,7 +1,7 @@
 # LLM inference
 This chapter describes how to perform Large Language Model (LLM) inference on LUMI using vLLM. [vLLM](https://docs.vllm.ai/en/latest/) is a popular and memory-efficient inference engine for hosting LLMs.  
 
-In this chapter, we will demonstrate how to run a vLLM server with [`Qwen3.8-27B`](https://huggingface.co/Qwen/Qwen3.8-27B), and how to use Python scripts for both interactive and batch inference.
+In this chapter, we will demonstrate how to run a vLLM server with [`Qwen3.8-27B`](https://huggingface.co/Qwen/Qwen3.8-27B), and how to use Python scripts for both interactive and batch inference. Launch scripts for other models, such as Gemma 4 and gpt-oss, are in [`models/`](models/README.md).
 
 This chapter uses a pinned and date-stamped container `lumi-multitorch-full-u24r72f21m50t213-20261203_155213.sif` which includes vLLM that is optimised for running on LUMI. 
 
@@ -124,7 +124,7 @@ Interacting with a running vLLM server requires you to be on the same compute no
 
     - **🚀 Option 2: Batched API inference.** Best for sending a lot of prompts, receiving the LLM's responses, and tweaking the prompts to run them again without reloading the model.
         ```bash
-        singularity run $SIF python batched_inference_from_server.py "Qwen/Qwen3.8-27B"
+        singularity run $SIF python batched_inference_from_server.py
         ```    
         *The results will be saved to `results_from_server.json`.*
 
