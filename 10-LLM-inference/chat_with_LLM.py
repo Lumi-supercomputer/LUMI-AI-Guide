@@ -1,7 +1,6 @@
 import httpx
 import sys
 import os
-import argparse
 from openai import OpenAI
 
 def main():
@@ -19,17 +18,15 @@ def main():
         http_client=httpx.Client(transport=transport)
     )
 
-    # 2. Parse the model name
-    parser = argparse.ArgumentParser()
-    parser.add_argument("MODEL", type=str, help="Name of the model as registered in vLLM")
-    args = parser.parse_args()
+    # 2. Ask the server which model it is running
+    model = client.models.list().data[0].id
 
     # 3. Initialize "messages" list which is the LLM's 'memory' of the conversation
     messages = [
         {"role": "system", "content": "You are a helpful and concise AI assistant."}
     ]
 
-    print("--- Chat Started (Type 'quit' or 'exit' to stop) ---")
+    print(f"--- Chat with {model} started (Type 'quit' or 'exit' to stop) ---")
 
     # 4. Start the chat
     while True:
@@ -44,23 +41,31 @@ def main():
         # Send a request to the LLM
         # You can change hyperparameters here
         response = client.chat.completions.create(
-            model=args.MODEL,
+            model=model,
             messages=messages, # Sends the full history
             #max_completion_tokens=8192, # Uncomment to set the max length of the LLM's output
             #temperature=0.6, # Uncomment to adjust temperature. Higher = more creative, lower = more focused
-            extra_body={"chat_template_kwargs": {"reasoning_effort": "medium"}},
+            extra_body={"chat_template_kwargs": {"reasoning_effort": "medium"}}, # Remove this line for Ministral, which doesn't support it
             stream=True # Sends tokens as soon as the model generates them
         )
 
-        print("LLM Response: ", end="", flush=True)
+        reasoning_text = "" # stores the streamed reasoning, if the server returns it separately
         response_text = "" # stores the streamed text from the LLM
 
         # Handle the stream and show the text
         for chunk in response:
-            content = chunk.choices[0].delta.content
-            if content:
-                print(content, end="", flush=True)
-                response_text += content
+            delta = chunk.choices[0].delta
+            reasoning = getattr(delta, "reasoning", None)
+            if reasoning:
+                if not reasoning_text:
+                    print("\033[90mReasoning:\033[0m ", end="")
+                print(f"\033[90m{reasoning}\033[0m", end="", flush=True) # \033[90m = grey, \033[0m = back to normal
+                reasoning_text += reasoning
+            if delta.content:
+                if not response_text:
+                    print("\n\nLLM Response: " if reasoning_text else "LLM Response: ", end="")
+                print(delta.content, end="", flush=True)
+                response_text += delta.content
 
         # Add the LLM's response to the memory
         messages.append({"role": "assistant", "content": response_text})

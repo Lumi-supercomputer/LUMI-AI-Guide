@@ -41,4 +41,5 @@ srun singularity run \
     --tensor-parallel-size $SLURM_GPUS_ON_NODE \
     --uds $SOCKET_FILE \
     --load-format runai_streamer \
-    --attention-backend TRITON_ATTN
+    --attention-backend TRITON_ATTN \
+    --reasoning-parser qwen3

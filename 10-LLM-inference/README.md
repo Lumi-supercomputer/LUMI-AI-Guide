@@ -1,7 +1,9 @@
 # LLM inference
-This chapter describes how to perform Large Language Model (LLM) inference on LUMI using vLLM. [vLLM](https://docs.vllm.ai/en/latest/) is a popular and memory-efficient inference engine for hosting LLMs.  
+This chapter describes how to perform Large Language Model (LLM) inference on LUMI using vLLM. [vLLM](https://docs.vllm.ai/en/latest/) is a popular and memory-efficient inference engine for serving LLMs.  
 
-In this chapter, we will demonstrate how to run a vLLM server with [`Qwen3.8-27B`](https://huggingface.co/Qwen/Qwen3.8-27B), and how to use Python scripts for both interactive and batch inference.
+In this chapter, we will demonstrate how to run a vLLM server with [`Qwen3.8-27B`](https://huggingface.co/Qwen/Qwen3.8-27B), and how to use Python scripts for both interactive and batch inference. Launch scripts for other models, such as Gemma 4 and gpt-oss, are in [`models/`](models/README.md).
+
+> **💡 Note:** If all you want to do is try different LLMs, you can also do it on [Aitta](https://aitta.csc.fi/public), an LLM inference platform running on LUMI, developed by the LUMI AI Factory. It has a browser chat interface and an OpenAI-compatible API. You can find more information in the [Aitta documentation](https://docs.lumi-supercomputer.eu/laif/inference/aitta/).
 
 This chapter uses a pinned and date-stamped container `lumi-multitorch-full-u24r72f21m50t213-20261203_155213.sif` which includes vLLM that is optimised for running on LUMI. 
 
@@ -28,13 +30,13 @@ In this chapter, we use three distinct Python scripts to demonstrate different w
 - [`batched_inference_from_Python.py`](batched_inference_from_Python.py): Starts vLLM directly in Python to load the model for fast dataset processing or benchmarking.
 
 ## Hardware requirements
-To run an LLM, the model must fit entirely in VRAM. The memory required for model weights depends on the number of parameters and the precision at which they are stored.
+For fast inference, the model weights should fit entirely in VRAM. The memory required for model weights depends on the number of parameters and the precision at which they are stored.
 
 As a rule of thumb, at half precision (BF16/FP16), you need 2GB of VRAM per 1B parameters, plus 20% overhead for the KV cache and ROCm overhead. For [`Qwen3.8-27B`](https://huggingface.co/Qwen/Qwen3.8-27B):
 - **Weights:** 27B parameters × 2 bytes = **54GB**.
 - **KV cache & overhead:** Adding the 20% buffer brings the total to **≈65GB**. Keep in mind that longer context size requires significantly more VRAM for the KV cache.
 
-Since a single LUMI GCD has 64GB, one is not enough, so we use 2 GCDs (128GB total). For a detailed breakdown of different models and [quantisation](https://bentoml.com/llm/model-preparation/llm-quantization) levels, you can use [this VRAM calculator](https://apxml.com/tools/vram-calculator).
+Since a single LUMI GCD has 64GB of VRAM, one is not enough, so we use 2 GCDs (128GB total), which also gives us plenty of free memory for KV cache needed for large contexts. For a detailed breakdown of different models and [quantisation](https://huggingface.co/docs/transformers/main/en/quantization/overview) levels, you can use [this VRAM calculator](https://apxml.com/tools/vram-calculator).
 
 > **💡 Note:** Beyond the weights, KV cache and ROCm overhead, some VRAM is also reserved for the HIP context and the RCCL communicator buffers used for tensor parallelism across GCDs. This memory is not counted by PyTorch's allocator, so leave some headroom in your budget.
 
@@ -42,7 +44,7 @@ Since a single LUMI GCD has 64GB, one is not enough, so we use 2 GCDs (128GB tot
 Use this if you want to keep the model loaded and interact with it multiple times.
 
 ### Step 1: Start the vLLM server
-The [`start-vllm-server.sh`](start-vllm-server.sh) script asks Slurm for resources (2 GCDs for 2h, 14 CPU cores and 120GB of RAM), handles the environment setup and launches the model. Update your project ID and submit:
+The [`start-vllm-server.sh`](start-vllm-server.sh) script asks Slurm for resources (2 GCDs for 2h, 14 CPU cores and 120GB of RAM), handles the environment setup and launches the model. **Update your project ID** and submit:
 
 ``` bash
 sbatch start-vllm-server.sh
@@ -71,7 +73,8 @@ srun singularity run \
     --tensor-parallel-size $SLURM_GPUS_ON_NODE \
     --uds $SOCKET_FILE \
     --load-format runai_streamer \
-    --attention-backend TRITON_ATTN
+    --attention-backend TRITON_ATTN \
+    --reasoning-parser qwen3
 ``` 
 **Flags explained:**
 - `vllm serve $MODEL_NAME` is the heart of the command that starts our vLLM server.
@@ -79,6 +82,7 @@ srun singularity run \
 - `--uds $SOCKET_FILE` creates the Unix domain socket we discussed earlier and connects the vLLM server to it.
 - `--load-format runai_streamer` is a specialised loader that speeds up the transfer of model weights from the parallel file system to the GPUs, significantly reducing loading times for supported models.
 - `--attention-backend TRITON_ATTN` is needed for hybrid models such as Qwen3.8, which mix standard attention with linear-attention layers. With them, vLLM's default ROCm attention can't use its fast kernel and falls back to a slow implementation.
+- `--reasoning-parser qwen3` returns the model's reasoning separately from the final answer. The parser depends on the model.
 
 </details>
 
@@ -114,14 +118,14 @@ Interacting with a running vLLM server requires you to be on the same compute no
     - **💬 Option 1: Interactive chat.** Best for having a back-and-forth conversation and quickly checking the model's "vibe" and output format.
         
         ```bash
-        singularity run $SIF python chat_with_LLM.py "Qwen/Qwen3.8-27B"
+        singularity run $SIF python chat_with_LLM.py
         ```
         > **💡 NOTE: Why the `httpx` transport in [`chat_with_LLM.py`](chat_with_LLM.py)?**
         > Standard LLM clients expect an `http://localhost:8000` address. Because we use a Unix socket for security and speed on LUMI, we use the `httpx.HTTPTransport(uds=socket_path)` to redirect the library's traffic into that `.sock` file.
 
     - **🚀 Option 2: Batched API inference.** Best for sending a lot of prompts, receiving the LLM's responses, and tweaking the prompts to run them again without reloading the model.
         ```bash
-        singularity run $SIF python batched_inference_from_server.py "Qwen/Qwen3.8-27B"
+        singularity run $SIF python batched_inference_from_server.py
         ```    
         *The results will be saved to `results_from_server.json`.*
 

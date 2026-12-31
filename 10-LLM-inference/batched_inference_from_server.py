@@ -1,7 +1,6 @@
 import json
 import asyncio
 import httpx
-import argparse
 import sys
 import os
 from openai import AsyncOpenAI
@@ -18,7 +17,7 @@ async def get_response(model_name, client, user_prompt, sem):
                     {"role": "user", "content": user_prompt}
                 ],
                 max_completion_tokens=8192,
-                extra_body={"chat_template_kwargs": {"reasoning_effort": "medium"}}
+                extra_body={"chat_template_kwargs": {"reasoning_effort": "medium"}} # Remove this line for Ministral, which doesn't support it
             )
             return {
                 "prompt": user_prompt,
@@ -33,12 +32,7 @@ async def get_response(model_name, client, user_prompt, sem):
             }
 
 async def main():
-    # 2. Parse the model name
-    parser = argparse.ArgumentParser()
-    parser.add_argument("MODEL", type=str, help="Name of the model as registered in vLLM")
-    args = parser.parse_args()
-
-    # 3. Read prompts (from https://huggingface.co/datasets/fka/prompts.chat except for the first 5)
+    # 2. Read prompts (from https://huggingface.co/datasets/fka/prompts.chat except for the first 5)
     if not os.path.exists("prompts.txt"):
         print("Error: 'prompts.txt' not found.")
         sys.exit(1)
@@ -47,7 +41,7 @@ async def main():
 
         prompts = prompts[:200] # truncate the number of prompts to 200
 
-    # 4. Automatically find the socket file
+    # 3. Automatically find the socket file
     socket_path = f"/tmp/vllm-{os.environ.get('SLURM_JOB_ID')}.sock"
 
     if not os.path.exists(socket_path):
@@ -56,18 +50,22 @@ async def main():
 
     transport = httpx.AsyncHTTPTransport(uds=socket_path)
 
-    # 5. Connect to the socket and create a 'task' for every prompt
+    # 4. Connect to the socket
     sem=asyncio.Semaphore(128) # Set how many requests to send to the vLLM server at a time
     async with httpx.AsyncClient(transport=transport) as http_client:
         client = AsyncOpenAI(
-            base_url="http://localhost/v1", 
+            base_url="http://localhost/v1",
             api_key="token-ignored",
             http_client=http_client
         )
 
-        print(f"--- Sending {len(prompts)} prompts ---")
+        # 5. Ask the server which model it is running and create a 'task' for every prompt
+        models = await client.models.list()
+        model = models.data[0].id
 
-        tasks = [get_response(args.MODEL, client, p, sem) for p in prompts]
+        print(f"--- Sending {len(prompts)} prompts to {model} ---")
+
+        tasks = [get_response(model, client, p, sem) for p in prompts]
 
         # asyncio.gather waits for all tasks to finish
         results = await tqdm.gather(*tasks, desc="Inference Progress")
