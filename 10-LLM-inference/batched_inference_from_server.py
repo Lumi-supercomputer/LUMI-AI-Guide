@@ -17,7 +17,7 @@ async def get_response(model_name, client, user_prompt, sem):
                     {"role": "user", "content": user_prompt}
                 ],
                 max_completion_tokens=8192,
-                extra_body={"chat_template_kwargs": {"reasoning_effort": "medium"}}
+                extra_body={"chat_template_kwargs": {"reasoning_effort": "medium"}} # Remove this line for Ministral, which doesn't support it
             )
             return {
                 "prompt": user_prompt,
